@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>BBVA — Financiamiento Ganadero</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+/* ============================================================
+   BBVA AgroSnapshot Ganadero — Visual System
+   Branding: BBVA navy/aqua + Bold
+   ============================================================ */
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --nv:#004481;--nv-d:#072146;--aq:#1973B8;--aq-l:#D4E8F7;
+  --bl:#2DCCCD;--bl-l:#E6F9F9;
+  --gn:#49A942;--gn-l:#E8F5E7;--gn-d:#2E7D28;
+  --am:#F5A623;--am-l:#FEF3E0;--am-d:#E08600;
+  --rd:#E63946;--rd-l:#FDEAEC;--rd-d:#C0202E;
+  --w:#FFFFFF;--g1:#F8F9FB;--g2:#E8ECF0;--g3:#D1D7DE;
+  --g4:#9BA3AE;--g5:#6B7785;--g6:#4A5568;--g7:#2D3748;--g8:#1A202C;--g9:#0D1117;
+  --sd:#F2F4F8;--radius:12px;--radius-sm:8px;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:0 4px 12px rgba(0,0,0,.08);
+}
+html,body{height:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--sd);color:var(--g8);font-size:14px;line-height:1.5;}
+
+/* ── Header ── */
+.header{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:56px;background:var(--nv-d);color:white;position:sticky;top:0;z-index:100;}
+.header-left{display:flex;align-items:center;gap:16px;}
+.header-logo svg{height:28px;width:auto;}
+.header-sep{width:1px;height:28px;background:rgba(255,255,255,.2);}
+.header-title{font-size:15px;font-weight:700;letter-spacing:-.2px;}
+.header-subtitle{font-size:11px;color:rgba(255,255,255,.6);font-weight:400;}
+.header-right{display:flex;align-items:center;gap:12px;}
+.header-bold{font-size:16px;font-weight:800;color:rgba(255,255,255,.85);letter-spacing:-.5px;}
+.header-demo{font-size:9px;background:var(--bl);color:var(--nv-d);padding:2px 8px;border-radius:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+
+/* ── Tab Navigation ── */
+.tab-nav{display:flex;background:var(--w);border-bottom:1px solid var(--g2);padding:0 24px;gap:0;position:sticky;top:56px;z-index:99;}
+.tab-btn{padding:14px 20px;font-size:12px;font-weight:600;color:var(--g5);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;font-family:inherit;}
+.tab-btn:hover{color:var(--nv);background:var(--g1);}
+.tab-btn.active{color:var(--nv);border-bottom-color:var(--aq);font-weight:700;}
+.tab-btn .tab-num{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:var(--g2);color:var(--g5);font-size:10px;font-weight:700;margin-right:6px;}
+.tab-btn.active .tab-num{background:var(--aq);color:white;}
+
+/* ── Tab Content ── */
+.tab-content{display:none;padding:24px;max-width:1400px;margin:0 auto;min-height:calc(100vh - 112px);}
+.tab-content.active{display:block;}
+
+/* ── Cards ── */
+.card{background:var(--w);border-radius:var(--radius);border:1px solid var(--g2);padding:20px;box-shadow:var(--shadow);}
+.card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+.card-title{font-size:14px;font-weight:700;color:var(--nv-d);}
+.card-badge{font-size:10px;font-weight:600;padding:3px 10px;border-radius:12px;text-transform:uppercase;letter-spacing:.5px;}
+
+/* ── KPI Strip ── */
+.kpi-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:24px;}
+.kpi{background:var(--w);border-radius:var(--radius);border:1px solid var(--g2);padding:16px 20px;box-shadow:var(--shadow);}
+.kpi-label{font-size:10px;font-weight:600;color:var(--g5);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+.kpi-value{font-size:28px;font-weight:800;color:var(--nv-d);letter-spacing:-1px;line-height:1;}
+.kpi-sub{font-size:11px;color:var(--g4);margin-top:4px;}
+.kpi-change{font-size:11px;font-weight:600;margin-top:4px;}
+.kpi-change.down{color:var(--rd);}
+.kpi-change.up{color:var(--gn);}
+
+/* ── Map ── */
+.map-container{width:100%;height:420px;border-radius:var(--radius);overflow:hidden;border:1px solid var(--g2);}
+
+/* ── Grid layouts ── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;}
+.grid-sidebar{display:grid;grid-template-columns:340px 1fr;gap:20px;}
+@media(max-width:900px){.grid-2,.grid-3,.grid-sidebar{grid-template-columns:1fr;}}
+
+/* ── Establishment List ── */
+.est-list{display:flex;flex-direction:column;gap:8px;max-height:600px;overflow-y:auto;}
+.est-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--radius-sm);border:1px solid var(--g2);background:var(--w);cursor:pointer;transition:all .15s;}
+.est-item:hover{border-color:var(--aq);box-shadow:0 2px 8px rgba(25,115,184,.1);}
+.est-item.active{border-color:var(--aq);background:var(--aq-l);border-width:1.5px;}
+.est-score{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:var(--w);flex-shrink:0;}
+.est-score.high{background:var(--gn);}
+.est-score.mid{background:var(--am);}
+.est-score.low{background:var(--rd);}
+.est-info{flex:1;min-width:0;}
+.est-name{font-size:13px;font-weight:700;color:var(--g8);}
+.est-loc{font-size:11px;color:var(--g4);}
+.est-meta{display:flex;gap:8px;margin-top:4px;}
+.est-tag{font-size:10px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--g1);color:var(--g5);}
+
+/* ── Scoring Detail ── */
+.score-big{text-align:center;margin:20px 0;}
+.score-circle{width:100px;height:100px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:36px;font-weight:800;color:white;margin-bottom:8px;}
+.score-label{font-size:12px;color:var(--g5);font-weight:600;}
+
+/* ── Radar Chart ── */
+.radar-wrap{display:flex;justify-content:center;padding:16px 0;}
+
+/* ── Factor Bars ── */
+.factor-list{display:flex;flex-direction:column;gap:10px;}
+.factor{display:flex;align-items:center;gap:10px;}
+.factor-name{width:140px;font-size:12px;font-weight:600;color:var(--g6);flex-shrink:0;}
+.factor-bar-bg{flex:1;height:8px;background:var(--g2);border-radius:4px;overflow:hidden;}
+.factor-bar{height:100%;border-radius:4px;transition:width .6s ease;}
+.factor-val{width:36px;font-size:12px;font-weight:700;text-align:right;}
+
+/* ── Credit Section ── */
+.credit-box{background:linear-gradient(135deg,var(--nv-d),var(--nv));border-radius:var(--radius);padding:24px;color:white;}
+.credit-title{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:rgba(255,255,255,.6);margin-bottom:8px;}
+.credit-amount{font-size:32px;font-weight:800;letter-spacing:-1px;}
+.credit-detail{font-size:12px;color:rgba(255,255,255,.7);margin-top:4px;}
+.credit-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;}
+.credit-metric{background:rgba(255,255,255,.1);border-radius:var(--radius-sm);padding:10px 12px;}
+.credit-metric-label{font-size:10px;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.3px;}
+.credit-metric-val{font-size:18px;font-weight:700;margin-top:2px;}
+
+/* ── Timeline / NDVI Chart ── */
+.ndvi-chart{width:100%;overflow-x:auto;}
+.ndvi-chart svg{display:block;}
+
+/* ── Alerts ── */
+.alert-list{display:flex;flex-direction:column;gap:8px;}
+.alert-item{display:flex;align-items:flex-start;gap:10px;padding:12px;border-radius:var(--radius-sm);border-left:3px solid;}
+.alert-item.warn{background:var(--am-l);border-color:var(--am);}
+.alert-item.danger{background:var(--rd-l);border-color:var(--rd);}
+.alert-item.ok{background:var(--gn-l);border-color:var(--gn);}
+.alert-icon{font-size:16px;flex-shrink:0;margin-top:1px;}
+.alert-text{flex:1;}
+.alert-title{font-size:12px;font-weight:700;color:var(--g8);}
+.alert-desc{font-size:11px;color:var(--g5);margin-top:2px;}
+.alert-date{font-size:10px;color:var(--g4);margin-top:4px;}
+
+/* ── Semáforo vivo ── */
+.semaforo{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:16px;font-size:11px;font-weight:700;}
+.semaforo.verde{background:var(--gn-l);color:var(--gn-d);}
+.semaforo.amarillo{background:var(--am-l);color:var(--am-d);}
+.semaforo.rojo{background:var(--rd-l);color:var(--rd-d);}
+.semaforo-dot{width:8px;height:8px;border-radius:50%;}
+.semaforo.verde .semaforo-dot{background:var(--gn);}
+.semaforo.amarillo .semaforo-dot{background:var(--am);}
+.semaforo.rojo .semaforo-dot{background:var(--rd);}
+
+/* ── Section ── */
+.section-title{font-size:18px;font-weight:800;color:var(--nv-d);margin-bottom:6px;letter-spacing:-.3px;}
+.section-sub{font-size:12px;color:var(--g5);margin-bottom:20px;}
+
+/* ── Province table ── */
+.prov-table{width:100%;border-collapse:collapse;font-size:12px;}
+.prov-table th{text-align:left;padding:8px 10px;background:var(--g1);color:var(--g5);font-weight:600;text-transform:uppercase;font-size:10px;letter-spacing:.5px;border-bottom:1px solid var(--g2);}
+.prov-table td{padding:8px 10px;border-bottom:1px solid var(--g2);}
+.prov-table tr:hover{background:var(--aq-l);}
+.prov-bar{height:6px;background:var(--g2);border-radius:3px;overflow:hidden;min-width:80px;}
+.prov-bar-fill{height:100%;border-radius:3px;background:var(--aq);}
+
+/* ── Mention boxes ── */
+.mention-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px;}
+.mention-box{padding:16px;border-radius:var(--radius-sm);border:1px dashed var(--g3);background:var(--g1);}
+.mention-box-title{font-size:12px;font-weight:700;color:var(--g6);margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+.mention-box-pct{font-size:10px;font-weight:600;padding:2px 6px;border-radius:8px;background:var(--g2);color:var(--g5);}
+.mention-box-text{font-size:11px;color:var(--g5);line-height:1.5;}
+
+/* ── Seasonality timeline ── */
+.season-row{display:flex;gap:2px;margin:12px 0;}
+.season-month{flex:1;text-align:center;padding:6px 2px;border-radius:4px;font-size:9px;font-weight:600;}
+.season-month.income{background:var(--gn-l);color:var(--gn-d);}
+.season-month.expense{background:var(--rd-l);color:var(--rd-d);}
+.season-month.neutral{background:var(--g1);color:var(--g4);}
+
+/* ── Percentile bar ── */
+.percentile-bar{position:relative;height:24px;background:linear-gradient(90deg,var(--rd),var(--am),var(--gn));border-radius:12px;margin:16px 0;}
+.percentile-marker{position:absolute;top:-4px;width:4px;height:32px;background:var(--nv-d);border-radius:2px;transform:translateX(-50%);}
+.percentile-label{position:absolute;top:-22px;transform:translateX(-50%);font-size:10px;font-weight:700;color:var(--nv-d);white-space:nowrap;}
+
+/* ── Monitoring timeline dots ── */
+.monitoring-timeline{display:flex;align-items:flex-end;gap:4px;height:120px;padding:10px 0;}
+.mt-bar{flex:1;border-radius:3px 3px 0 0;min-width:12px;position:relative;cursor:pointer;transition:opacity .15s;}
+.mt-bar:hover{opacity:.8;}
+.mt-label{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:8px;color:var(--g4);white-space:nowrap;}
+
+/* ── Loading overlay ── */
+.loading{position:fixed;inset:0;background:var(--nv-d);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;transition:opacity .5s;}
+.loading.hide{opacity:0;pointer-events:none;}
+.loading-text{color:rgba(255,255,255,.6);font-size:13px;margin-top:20px;}
+.loading-spinner{width:40px;height:40px;border:3px solid rgba(255,255,255,.15);border-top-color:var(--bl);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--g3);border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:var(--g4);}
+
+/* ── Responsive ── */
+@media(max-width:768px){
+  .header{padding:0 16px;}
+  .tab-nav{padding:0 8px;overflow-x:auto;}
+  .tab-btn{padding:12px 14px;font-size:11px;}
+  .tab-content{padding:16px;}
+  .kpi-strip{grid-template-columns:1fr 1fr;}
+  .map-container{height:300px;}
+}
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div class="loading" id="loading">
+  <svg height="36" viewBox="0 0 600 179.8"><path fill="#FFFFFF" d="M432.2,24.4l-51.6,98.2c-1.1,2.1-4.3,2.1-5.4,0l-51.6-98.2c-0.5-1-1.5-1.6-2.6-1.6h-25c-1.7,0-2.8,1.8-2,3.3 l81.3,152.2c1.1,2.1,4.1,2.1,5.3,0l81.3-152.2c0.8-1.5-0.3-3.3-2-3.3h-25C433.7,22.8,432.7,23.4,432.2,24.4z"/><path fill="#FFFFFF" d="M461.5,155.5l51.6-98.2c1.1-2.1,4.3-2.1,5.4,0l51.6,98.2c0.5,1,1.5,1.6,2.6,1.6h25c1.7,0,2.8-1.8,2-3.3 L518.4,1.6c-1.1-2.1-4.1-2.1-5.3,0l-81.3,152.2c-0.8,1.5,0.3,3.3,2,3.3h25C459.9,157,461,156.4,461.5,155.5z"/><path fill="#FFFFFF" d="M108.8,95.2c10.8-5.4,17.5-17.1,17.5-31.4c0-24.5-19.1-41.1-46-41.1H3c-1.7,0-3,1.3-3,3v151.1c0,1.7,1.3,3,3,3 h74c37,0,56.5-15.9,56.5-47.1C133.5,102.3,108.8,95.2,108.8,95.2z M29,45.5h45.9c16.9,0,25.5,7.2,25.5,20.6 c0,13.4-8.6,20.6-25.5,20.6H29c-1.6,0-3-1.3-3-3V48.5C26,46.8,27.3,45.5,29,45.5z M75.5,157l-46.5,0c-1.7,0-3-1.3-3-3 l0-41.7c0-1.6,1.3-3,3-3h46.5c22.2,0,32.1,6.3,32.1,23.8C107.5,150.8,97.9,157,75.5,157z"/><path fill="#FFFFFF" d="M267.5,95.2c10.8-5.4,17.5-17.1,17.5-31.4c0-24.5-19.1-41.1-46-41.1h-77.4c-1.7,0-3,1.3-3,3v151.1 c0,1.7,1.3,3,3,3h74c37,0,56.5-15.9,56.5-47.1C292.2,102.3,267.5,95.2,267.5,95.2z M187.7,45.5h45.9 c16.9,0,25.5,7.2,25.5,20.6c0,13.4-8.6,20.6-25.5,20.6h-45.9c-1.7,0-3-1.3-3-3V48.5C184.7,46.8,186,45.5,187.7,45.5z M234.1,157l-46.5,0c-1.6,0-3-1.3-3-3v-41.7c0-1.6,1.3-3,3-3h46.5c22.2,0,32.1,6.3,32.1,23.8C266.2,150.8,256.5,157,234.1,157z"/></svg>
+  <div class="loading-spinner" style="margin-top:24px;"></div>
+  <div class="loading-text">Cargando Financiamiento Ganadero...</div>
+</div>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-logo">
+      <svg height="26" viewBox="0 0 600 179.8"><path fill="#FFFFFF" d="M432.2,24.4l-51.6,98.2c-1.1,2.1-4.3,2.1-5.4,0l-51.6-98.2c-0.5-1-1.5-1.6-2.6-1.6h-25c-1.7,0-2.8,1.8-2,3.3 l81.3,152.2c1.1,2.1,4.1,2.1,5.3,0l81.3-152.2c0.8-1.5-0.3-3.3-2-3.3h-25C433.7,22.8,432.7,23.4,432.2,24.4L432.2,24.4z"/><path fill="#FFFFFF" d="M461.5,155.5l51.6-98.2c1.1-2.1,4.3-2.1,5.4,0l51.6,98.2c0.5,1,1.5,1.6,2.6,1.6h25c1.7,0,2.8-1.8,2-3.3 L518.4,1.6c-1.1-2.1-4.1-2.1-5.3,0l-81.3,152.2c-0.8,1.5,0.3,3.3,2,3.3h25C459.9,157,461,156.4,461.5,155.5L461.5,155.5z"/><path fill="#FFFFFF" d="M108.8,95.2c10.8-5.4,17.5-17.1,17.5-31.4c0-24.5-19.1-41.1-46-41.1H3c-1.7,0-3,1.3-3,3v151.1c0,1.7,1.3,3,3,3 h74c37,0,56.5-15.9,56.5-47.1C133.5,102.3,108.8,95.2,108.8,95.2L108.8,95.2z M29,45.5h45.9c16.9,0,25.5,7.2,25.5,20.6 c0,13.4-8.6,20.6-25.5,20.6H29c-1.6,0-3-1.3-3-3V48.5C26,46.8,27.3,45.5,29,45.5L29,45.5z M75.5,157l-46.5,0c-1.7,0-3-1.3-3-3 l0-41.7c0-1.6,1.3-3,3-3h46.5c22.2,0,32.1,6.3,32.1,23.8C107.5,150.8,97.9,157,75.5,157L75.5,157z"/><path fill="#FFFFFF" d="M267.5,95.2c10.8-5.4,17.5-17.1,17.5-31.4c0-24.5-19.1-41.1-46-41.1h-77.4c-1.7,0-3,1.3-3,3v151.1 c0,1.7,1.3,3,3,3h74c37,0,56.5-15.9,56.5-47.1C292.2,102.3,267.5,95.2,267.5,95.2L267.5,95.2z M187.7,45.5h45.9 c16.9,0,25.5,7.2,25.5,20.6c0,13.4-8.6,20.6-25.5,20.6h-45.9c-1.7,0-3-1.3-3-3V48.5C184.7,46.8,186,45.5,187.7,45.5L187.7,45.5z M234.1,157l-46.5,0c-1.6,0-3-1.3-3-3v-41.7c0-1.6,1.3-3,3-3h46.5c22.2,0,32.1,6.3,32.1,23.8C266.2,150.8,256.5,157,234.1,157 L234.1,157z"/></svg>
+    </div>
+    <div class="header-sep"></div>
+    <div>
+      <div class="header-title">Financiamiento Ganadero</div>
+      <div class="header-subtitle">Inteligencia ganadera para decisiones crediticias</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="header-demo">DEMO</span>
+    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPwAAAAkCAYAAACtxlclAAAKMWlDQ1BJQ0MgUHJvZmlsZQAAeJydlndUU9kWh8+9N71QkhCKlNBraFICSA29SJEuKjEJEErAkAAiNkRUcERRkaYIMijggKNDkbEiioUBUbHrBBlE1HFwFBuWSWStGd+8ee/Nm98f935rn73P3Wfvfda6AJD8gwXCTFgJgAyhWBTh58WIjYtnYAcBDPAAA2wA4HCzs0IW+EYCmQJ82IxsmRP4F726DiD5+yrTP4zBAP+flLlZIjEAUJiM5/L42VwZF8k4PVecJbdPyZi2NE3OMErOIlmCMlaTc/IsW3z2mWUPOfMyhDwZy3PO4mXw5Nwn4405Er6MkWAZF+cI+LkyviZjg3RJhkDGb+SxGXxONgAoktwu5nNTZGwtY5IoMoIt43kA4EjJX/DSL1jMzxPLD8XOzFouEiSniBkmXFOGjZMTi+HPz03ni8XMMA43jSPiMdiZGVkc4XIAZs/8WRR5bRmyIjvYODk4MG0tbb4o1H9d/JuS93aWXoR/7hlEH/jD9ld+mQ0AsKZltdn6h21pFQBd6wFQu/2HzWAvAIqyvnUOfXEeunxeUsTiLGcrq9zcXEsBn2spL+jv+p8Of0NffM9Svt3v5WF485M4knQxQ143bmZ6pkTEyM7icPkM5p+H+B8H/nUeFhH8JL6IL5RFRMumTCBMlrVbyBOIBZlChkD4n5r4D8P+pNm5lona+BHQllgCpSEaQH4eACgqESAJe2Qr0O99C8ZHA/nNi9GZmJ37z4L+fVe4TP7IFiR/jmNHRDK4ElHO7Jr8WgI0IABFQAPqQBvoAxPABLbAEbgAD+ADAkEoiARxYDHgghSQAUQgFxSAtaAYlIKtYCeoBnWgETSDNnAYdIFj4DQ4By6By2AE3AFSMA6egCnwCsxAEISFyBAVUod0IEPIHLKFWJAb5AMFQxFQHJQIJUNCSAIVQOugUqgcqobqoWboW+godBq6AA1Dt6BRaBL6FXoHIzAJpsFasBFsBbNgTzgIjoQXwcnwMjgfLoK3wJVwA3wQ7oRPw5fgEVgKP4GnEYAQETqiizARFsJGQpF4JAkRIauQEqQCaUDakB6kH7mKSJGnyFsUBkVFMVBMlAvKHxWF4qKWoVahNqOqUQdQnag+1FXUKGoK9RFNRmuizdHO6AB0LDoZnYsuRlegm9Ad6LPoEfQ4+hUGg6FjjDGOGH9MHCYVswKzGbMb0445hRnGjGGmsVisOtYc64oNxXKwYmwxtgp7EHsSewU7jn2DI+J0cLY4X1w8TogrxFXgWnAncFdwE7gZvBLeEO+MD8Xz8MvxZfhGfA9+CD+OnyEoE4wJroRIQiphLaGS0EY4S7hLeEEkEvWITsRwooC4hlhJPEQ8TxwlviVRSGYkNimBJCFtIe0nnSLdIr0gk8lGZA9yPFlM3kJuJp8h3ye/UaAqWCoEKPAUVivUKHQqXFF4pohXNFT0VFysmK9YoXhEcUjxqRJeyUiJrcRRWqVUo3RU6YbStDJV2UY5VDlDebNyi/IF5UcULMWI4kPhUYoo+yhnKGNUhKpPZVO51HXURupZ6jgNQzOmBdBSaaW0b2iDtCkVioqdSrRKnkqNynEVKR2hG9ED6On0Mvph+nX6O1UtVU9Vvuom1TbVK6qv1eaoeajx1UrU2tVG1N6pM9R91NPUt6l3qd/TQGmYaYRr5Grs0Tir8XQObY7LHO6ckjmH59zWhDXNNCM0V2ju0xzQnNbS1vLTytKq0jqj9VSbru2hnaq9Q/uE9qQOVcdNR6CzQ+ekzmOGCsOTkc6oZPQxpnQ1df11Jbr1uoO6M3rGelF6hXrtevf0Cfos/ST9Hfq9+lMGOgYhBgUGrQa3DfGGLMMUw12G/YavjYyNYow2GHUZPTJWMw4wzjduNb5rQjZxN1lm0mByzRRjyjJNM91tetkMNrM3SzGrMRsyh80dzAXmu82HLdAWThZCiwaLG0wS05OZw2xljlrSLYMtCy27LJ9ZGVjFW22z6rf6aG1vnW7daH3HhmITaFNo02Pzq62ZLde2xvbaXPJc37mr53bPfW5nbse322N3055qH2K/wb7X/oODo4PIoc1h0tHAMdGx1vEGi8YKY21mnXdCO3k5rXY65vTW2cFZ7HzY+RcXpkuaS4vLo3nG8/jzGueNueq5clzrXaVuDLdEt71uUnddd457g/sDD30PnkeTx4SnqWeq50HPZ17WXiKvDq/XbGf2SvYpb8Tbz7vEe9CH4hPlU+1z31fPN9m31XfKz95vhd8pf7R/kP82/xsBWgHcgOaAqUDHwJWBfUGkoAVB1UEPgs2CRcE9IXBIYMj2kLvzDecL53eFgtCA0O2h98KMw5aFfR+OCQ8Lrwl/GGETURDRv4C6YMmClgWvIr0iyyLvRJlESaJ6oxWjE6Kbo1/HeMeUx0hjrWJXxl6K04gTxHXHY+Oj45vipxf6LNy5cDzBPqE44foi40V5iy4s1licvvj4EsUlnCVHEtGJMYktie85oZwGzvTSgKW1S6e4bO4u7hOeB28Hb5Lvyi/nTyS5JpUnPUp2Td6ePJninlKR8lTAFlQLnqf6p9alvk4LTduf9ik9Jr09A5eRmHFUSBGmCfsytTPzMoezzLOKs6TLnJftXDYlChI1ZUPZi7K7xTTZz9SAxESyXjKa45ZTk/MmNzr3SJ5ynjBvYLnZ8k3LJ/J9879egVrBXdFboFuwtmB0pefK+lXQqqWrelfrry5aPb7Gb82BtYS1aWt/KLQuLC98uS5mXU+RVtGaorH1futbixWKRcU3NrhsqNuI2ijYOLhp7qaqTR9LeCUXS61LK0rfb+ZuvviVzVeVX33akrRlsMyhbM9WzFbh1uvb3LcdKFcuzy8f2x6yvXMHY0fJjpc7l+y8UGFXUbeLsEuyS1oZXNldZVC1tep9dUr1SI1XTXutZu2m2te7ebuv7PHY01anVVda926vYO/Ner/6zgajhop9mH05+x42Rjf2f836urlJo6m06cN+4X7pgYgDfc2Ozc0tmi1lrXCrpHXyYMLBy994f9Pdxmyrb6e3lx4ChySHHn+b+O31w0GHe4+wjrR9Z/hdbQe1o6QT6lzeOdWV0iXtjusePhp4tLfHpafje8vv9x/TPVZzXOV42QnCiaITn07mn5w+lXXq6enk02O9S3rvnIk9c60vvG/wbNDZ8+d8z53p9+w/ed71/LELzheOXmRd7LrkcKlzwH6g4wf7HzoGHQY7hxyHui87Xe4Znjd84or7ldNXva+euxZw7dLI/JHh61HXb95IuCG9ybv56Fb6ree3c27P3FlzF3235J7SvYr7mvcbfjT9sV3qID0+6j068GDBgztj3LEnP2X/9H686CH5YcWEzkTzI9tHxyZ9Jy8/Xvh4/EnWk5mnxT8r/1z7zOTZd794/DIwFTs1/lz0/NOvm1+ov9j/0u5l73TY9P1XGa9mXpe8UX9z4C3rbf+7mHcTM7nvse8rP5h+6PkY9PHup4xPn34D94Tz+6TMXDkAABXbSURBVHja7Z17dN3Vce8/s3+Po+eRJUs2xgY/iB2DMRBsDIVwr51FgJKUckOthiarcBvSkKY3JaHrws1KK0zb5BaatMRtskpDbiC4BNlNQiEEYoLtAH5F+Bm/sSz5Lck6eh6d1++35/7xO3o4dlds64GMNWsdHS3pnN/vN3vPd2b27JnZ4q9eNtNefvX/lgkVlZADVBg2MmAttHeizSdUJozfpYebWzRnd4T73t3FPV841PdRVQewiCjDSVrrYP4wRPtuY/yVP/oAE+NzrGOukPHxCaRSU6msVEqKBeyZ8xrmINGJnmjLyaSqnXrseJMm0zvDDXW7+fMlx4eRV0EVvvUt37vn5idwCu8hmymlsOQdbdj95eBDH9+AVYOI5XwgVcEY5Y0VU9xZM/5WLp5YNvyyOmAeu7vhWIsyrnSftrQfJrCbg2dqd/HNp05Eoy1g7XkxnuIltm0w5ZctUJIRcyN36/xPi5JCezLtZMNtGgT/ad5c+1L2E3+6F4CaGsOSJXaYBMlBJATE2b1mkSkft1hKim7EyEwKCgvBHzAmOmheIYSwB01nT5DObJPO5Ktm/54X0h+99yAAtbUO1dXhoPlatcpl0aLAO7j2U+aSq55TOog07XhjO+o3BZ+9cgG1qucR4B1ErNf+6+WmbNbdShvgjDRU+ucwSKKp3FFB3uDQ4f/Izln0IqBorYMMwfwNJxd+1y6lpDRDmDMIIz+IRiSaPU+gAMFFky1ZbU18N/f8v32FR57qGBbQa2ThnO0/v825aPLXqBx/rVCEkgEyQGhBLRYdHNhP4dWNFElBpEzSbV3a1PzvuY1vfoXqhxJDAnpVF5HA2/X6N2T2dQ9i20JQB1OA9nQ05776VzP4x+UpVGXYPaihQZoCBd6JrQdl/KQ4NsnIWifp/8WIgDjgIxSi5CBxos7u3/4XwYLFa0c76F0y2S2UVF2DkxzI2EiobSL3OAfkLOQCyEbSV+z7Unz5n3l/+qWFuSsX3MHH729EawwyJKAXtNYgEnoH139dpkx7BPGAbqukLVYFRDHiQMzFeHnZGuzYhEA2z2smxKYNRpQCt9RMvfxz3oQJi3TVhHuDRdXre5XRoDm1mgMMBhs9vxhUA+JFox3kJwtKNB5ZwnCHULlQjRlhC6/5+euVVRtg00ZJKwaomDDfFN/whtO9/c5Q5v58yOZvOABvmk7cFcq7D9Lafg1BykdlZFAfL0bGlcVU7VQpLR0PZQaSQFbRELQlZ8qnXOHesOCl4BvfuB46MyiCDNLcaq1BqkOv4a2vyyVzH4FEAOm81kYxBQ4UAp1oV1ubwkHp6u6hveucln/YPK+lJSU4ziWUxMdBscF0g80pJlClNZDC+CyZd8NrsbpXrs0Ys39IhEZOq6WE848UETW73/0T6xV/kaameWjWGTFZLY8jJcXF6phLpKi0/KT5wwh0BMQKY44pe9Gs+eFNOdg8ZMuz9x098ki5+9aPb/YO1f2Dn27o8PW4+nrA+tqovjZkY9ql7oG3vhRN+yp30AE6wH3n5f/m22Pq66GcH/bdK4xpQr3ud494TZsfc7euuoGaL1cOKa9P1Exwtrz2Ee/41m/7qQNpX5vyvB5UXw9kfe1Qr2Xz24CD6rm7FaougLdz5d/72qG+NuR8bQh9Pa5e967D1Nxb0BcMG6Mzp6f/rsrZvnKh17T1Sb+nPnnS/IUHcjHtUO/or37Rt2QcbKBS1Y1etUPoztTUmPyFzYi/zMny5r22bJ7X/W6rr0etrw3WDw+EvraGftu2LZErrjIoCxVFw/Haf/0TX9ttBIQI7L62qt+993mefrLqZHsoDAmvv2GMvPU/nud17WvwtclG929UXxsDX5vUWf+jWwcqqDHAjwJZ/c35++Xyq7yOPY3989dgfT1o/cz+XOzNFTOi8a05V9DLaRVAba1z/mvNXkZUYwDeoXVLBgip9fWoeh07kjz+lxf1Tfq53gfgma+N99J7E74e1X6l0qJeYvuO/s/WefmJluHh9dc+gLvm+Rv9zKHA10OhbxvyPHdY//DGpQOBOwb4USerPoCz+eVFfu6I9bUxr7AbAl9b1dvy6h8PNDDnJKe1T1Z5Tdv+1m/e+W1n+y9uPSnYPAiL777ngxhFiUN0laBqdNOrR2VKOCA4q4jnGq77ncE96/LlBgjdOVd9QPyCcggsKgYjIbhGm04s7QO7zM8NK68QouoGImu9E5vWy/hpNyGdeaZDUdfM7Q27jaFsFFGfrGJRNaHIWtO544iUVk7B9ijGKDhoLHbpOcZLIg/2S4sLvFsW/aeUz75B6MGpKv+86dj7um3veDwUWRnFhwTCF856R8CMsgG1EHin/V8YDi5Ytzj/Pu9qQfw+ZRL57D3oseP7AGF5/UiBTFEVjrYcz0ectS8iXFQYG0PXaAZ+n/BkpLS0CQyY3u1NwVSWB+cYY4q2ir/45eulfNINcCyrtAeQtRKvvMW59JKfe931P3fqN9wWJU5Vhxg5K0/CjL7R/C8eqahw2GYPAti932VoNtzPzmLkAve0ymCMzhc//1SBDYJzXCrlrVKBS2QETK96MdAZQsZK8biPOtOnvuod37LRW/fSJ/MZk2E+1uScX4BXFVTC01h3CnfuHF4QOOa9AdnoT3wZo5H0cFVN+LVn12nTgTeg3IciByGPCZU+4E+8ZJ7csOB5v3nHBm/765/MBxZ/K/DNqAF6wzQXETUTx5VH2k2Jstw8VWhM/eCVZlSFJUvGADJG71t3AVCWLs3krv/Ex7R+62foav8VFDoQd/pDAirYTgvpkKqL5suVVz/vJ3Zv8OrX/WE+e3Ig8OVUwKs6/Xt+I/4yiCjTp6d57dkJWl71OUgpFgejIRQJ6exy1qwJ6NMEY3ThQuIkWTXvO/56Pb7GxnTuspu+l43Puj6s27xYu1pewxqBcQ44ghELaiLg94SUV82X6TN/6HftW+8drqvuA34UK+oDfrS/GGmE4D16WZb9a6W39fX7vZtuXCvF4y7FpgANoczT5NGjuS31/5TfrhjLXLqwXd7flFX7Pt5aFFatchHR8LrbVuTiH7zdbti8kPamZaRyAZS74EXAtzYP/GQoJeULZPK0F/yeA+u9hg2fYtKkon7g1xgXVfz6t+7UluTNZLt8xIDaYR5EA1UVyISKQqzO1oKCK6R4fAWEYLsU4wqUudrVktDGxrv46CdaR3N+8hiNgPCrgoj6e9Z8TNvTC6W4IEHX0Z9kRXadJ0VAZ+/eL1oURfu11oHFGoisAdZ4q2v/nrlXfkZi/p9QXFWKSQFpCypquyxGlMLSBTI1/py3feVebTjyZHDXbf8PWZJy/aZN/4cJM74m0/vHdmQpRMgAyRBUMI6Q1ZwmGlfJlo1fzP3u/XvGwH7Bu/EGkdDZ/9ZjzLj6r4QAcCE5+a/dtT/674ExG9/Xueu9e+21tQ6LF5MT2Q48yLJvfstf9JFPU1z0APEJk8CC6a356LaAyvgJs2T85H/xt+/+vKbT97hqzMNCymIzYVT61xssG2bK7zhg1RBVdBlwla50zu7e+3Cw4I5/yk+2i0gwJvUXsHU3JgR8U1L8GchY6A4AS/GkArm4uRrVjSxe/P7PGuxVaFpj4FFBpD4Lj/HPNU951Xffget9VspK5mGsC5KPb/RYkFDGXXyltjX8hyuuUwYBSG/E3gHTuyU9HGPYe9180pmxNvpFBUJDseeZa6961O/Yc11205qHETk8ZuEveAufjzepQmgi846FnFJScOHJhSyx1M5xqKvzmD8/x58vOZ57dtkK7wffn0Zp6VUgLmKjmAdiCEPU6QzEmFku1ip9lQEC2WyoybY0w1l5qAq+h3heDL/YhUIDQeSGGAxomcQv/iPv+ltvNAfXfjQj8u4Y6Mfo1CWnyAWXfJxfz+cDcaG38rm5zJn7WSkruY+i8aXQGenCyKiGIOCUOhAzNtH4nIvkka2ESLGjySN1uSee/H2KJxqS3cMznLlAmHMF/vTy0rC07DLnoouv0XjxnVJS/jv5bjOqnAhMYcU0W5F6ideenQ/0DEk9/BiN0XkHciSf0WfzQMdd/9LNZvbMz+DH7qGwwo96SbSHKL2JOgKlDljobNuiqe7Hgxk3LXdP0Z6OyfD1p5tGgo8sHAf2hfAq8H/dfW9+wUyd/iSeI2A9pS1niqfMdi9r+UIg8nhUBTa2nh+jC2YpI6xe7SCLAoiA7m9+/S6dfun9UlLwMZw40AW0BVh1MJLfxy91IAM9Hb/QffXfzV1zywogQOS01XK9dee9/VqGkR4VmCMQBVwCkX/xWzZfI5XT71c6AsCozahMqLwbeJyx6rExulCotra3wWrAvfcWeA/f92mmTL6f0rLrBR/oVGx7lHxjBIwjEHcIu9DmQ6tsW9sT4ZyFP+td+WCtg0h4+pJTEUVVR2Bvs//6dXUeWuvojsRGKqfdn/+rwWRFhNn83f+qQqRlWLvYjtEYjRbLLhLy6jcq/KnXPaBTJt0rJRWzIrh023wmqsGg4ArEXdIJNHV0hbYmvhnM/PC6vutEyXX9S4FRw+S8LkWqQ33npdjJy3QFx8QKb1wYS7F0TBjG6P0OdoOI9RrXVsvES75JrHSykAW6QiwS5aqIxXgilLiaTaRs8ugy6rY+Hdz6yfX9QF9uegN7Ay/vjjqGzemq1kRTg62H/20U2vdmH9eMyfgY5ammxmCM5cV/m0j5uGeJFcWgPUdUQyJR9+GYKxS7mmzptoljy+T44X8MFty1p09ZRB665b9IQx99gM8Nd7KUezqFAhMqRj5LS1V00yunJIOLjGmB84SEUAd0zNZeozUYmaAwXuGFnudBKh+gFgsxFwoMydYTNpX4V2f3zqfSN1cfzH8nKio7g23r0VYPb4jH9ZSEH2uFlpbBPevy/Pu79Q69uxYIURywCOfqOcWoGhZXjZClXy2IqEy+yDs5yUnQVGpoYhRyem+JeMVYL7vBrrFBeOjTRZpOTolqQFRAohyTlkR+/laf3XWXLLForZNadPdh7exeGhXIjPMg7pLqOaB7tz+W/eGKq3NVV341fXP1wahysKa3Dv6MZMYdNUCPgguBHF63SBDUapTmaxw0tG389CcJAB5doiw5h3vs2KEAzsYNx/XSiRn8Ah+CCO/GQSvG3YfIi6gaVq1yWbgwHJagZU2N4dHfc5D5OWr/+SKpGH8jJBXUidwwR1XZM0Ahnzv4Q3tqIwQHl4ZdFlWHRx9VxsqNz86i19QI7POQWRln18rbpbiqClIhxkRut2TBd3dGH1949mMr1RZVyYk86NWv3cTUy67Shvr9wTuv/oDqJd0RXla5sDDsDcSdFfmJberrYfXDhsDXhHodO97M1xr7I1AL7wzM6HPe+endfuZgvotrY/6Z2kOvZfNPB7gug9XMuIltm3xNhFGX0UaNuo42qV//9ldP+byuGhZeWfb1cq9zz+u+tmr/c0RdT/19q6NeR6vOsQ9/vn+/u+eNh3xtV18b8+24D4Z+7oiN7Vh5Sz9/6gwhj2feA+FsQBZRgde86bCvzfm24g05XzvUa978D/lrFoykrHp1P57rpQ4c8vXYgDbVh62f3J2m9juT+5T7OasWOf28DrIc+FSBCsPcSBereL9cfhWzP/hpiccfwncEcr21zxasJ4ebvxt5SKsH64oaIJTDx5dSPvV7IFFARNUgWcv0WX/jde65URqOPpXdsOmXiCSIcn6HjGIvPz0jnH3F78nEygelpGIadFkwDjYMMaWOth9pzD236qfRxMq5xRWWt0SWpSv9NpokyqZUsKHgeuiMmT/w9rz9pdx99/2EZ55Jv2du8aA9KIEw7MnL60jIrPFfr53NFbP+gIqyh4gVxaFHwTHYMMDEXU0c+RnVnz8y4KDSc17L9zWuWL2avMc5aB7FT2xTyivABhZTYDTTtV9i3rfIF8YPsUckoKq/3jtVfb9MKivKJObNwvHmSkGlKJ3RLUUAzUKVr637XslVXnNnPi/ADoGgGUTUa3nnZamcfQe05CLFJxLdPG4ghybbT0gyWW+Ns5tjTTnxvFaZPf1ILw9n4E6LdYzK5p0ztbiw0FSWxzHuLGL+BymsKojOmeuxYAzWhpiYQwjhtm23htfevnLQhxLmD0/wW7fWUXHph7DtAcZxo/Tq6CBLTXXWk81s05bWhOTCVrl8xuEz5u+c4GlUe0RoanwtO+PDe84Q9P2HSTZveleqpkyOxg2gyGhP2xtSFHsxOipMhzDwagWM6pZdH9DS4iKJF1dKrPAD+N5sCqocSILNKsaRSFkXOqSSKda986HsRxbvjdz70Vf7IX7rVkvFeEGDvPPkA8UjpeaJDuhLA2HQv2Z1BCocTR55O9dw5HbmLEzm9YUOiWUBYfX3fe9DN6yQsks+Bh1Eh1n2CZeBmInGwh1CXoN+Xm3eNTMCxB3S3Rlt2PlA7vLbvj9EJ8gaQN0tr11n5s79BY5fAskcFjeKjYhGRUv+CMZuFYihmcOt7sq3r059/N6jZzCvAwC/eZ9UTZ6SL/k00Z8LiU7iHUlZtUE+tz0fAyl1yaYy0n78zszE+aP7MElcL7JsqiaKMmYUMsO4RTVgck1feNqAuNFx0YVGs+1osvE7ueUv/CWfW9IzpNl1URYhLPqf6Rx83K9f/9d68aQvmljFeCUAUkBgIRNgM4pBo4QHIpBYe2boMKIg2gfs3lB8dNywiynIC2oGbTm6Thv2/0Ww4M5fDdoV7OfTUlvrBNXVG91E3R3GrVghpVUT1PQAaQVVbCqAlPYtdoABzzssNh4jOYmVj8+Ul3wYkRfycYrgjL6s6oBV7ICNHO2x/RZ/qB34vKz2XV0FRPK9GwwUAQ50Nm+3R/c/EFx+e/64aBm9x0VrLrNHmPzBqFOG9J44OozRezPgvfelYJNosv2Qpppf0c2bnw1u/+O1A9Z6QzuhEegFICvyWNGq2qeCOVfcQ1HhnTh6HQXFxeCb6FEtmLA/mG3smQt3JOAD+MxvAwbdaLa7QdKJNWHTiWXhFTdHp4kMtbBUV4dorRPI/Df5zleu9X73ri9LVeXvU+RdBoVOH399ORoKw96t27gQYhz/iAVoafntN4xkIMBzu6FYMIHtQ7z0De7wKCgkf/XeI6rz5xhkkj0apDfooeO1wQOf+j5rGtNDpqyH06X3Nr98DTMvX0o6c42ku4r7ymWH5W4mYGLVQcVaEh2CyDHpTh+xrlOnbe3vhN/+3ha+8+9tAyLydtjz+X9jkvwfPTVLp02bR1nJ1cT82XjORbimkrK44ojQdOISCa3/Wy9bMe4oBQUpelLQ1qHES/ZpS+IE2XA7oV0XPPPKVp54oqsvtGHt8LmBA13Mmj8rcf7HXTeZ0viHKSmYSy43k4p4jMJCaG29SDK54VvPKZaKCcfs8YM/Cx5e+gC1tWc2v/k58po3V1NQ/oR0Nk8BzHB2Y1MA30tSOf44uRycSCgx/wDp7D5SQZ00HNqQvaV6Z98XzpMWW/8f9M2e4ewn1BgAAAAASUVORK5CYII=" alt="Bold" style="height:18px;">
+  </div>
+</div>
+
+<!-- Tab Navigation -->
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab(0)"><span class="tab-num">1</span>Oportunidad de Mercado</button>
+  <button class="tab-btn" onclick="switchTab(1)"><span class="tab-num">2</span>Scoring Ganadero</button>
+  <button class="tab-btn" onclick="switchTab(2)"><span class="tab-num">3</span>Precalificación Crediticia</button>
+  <button class="tab-btn" onclick="switchTab(3)"><span class="tab-num">4</span>Monitoreo Quincenal</button>
+</div>
+
+<!-- ============================================================
+     TAB 1: OPORTUNIDAD DE MERCADO
+     ============================================================ -->
+<div class="tab-content active" id="tab-0">
+  <div class="section-title">Oportunidad de Mercado Ganadero</div>
+  <div class="section-sub">Dimensionamiento del negocio ganadero para BBVA Argentina — Fuente: SENASA, dic. 2024</div>
+
+  <div class="kpi-strip">
+    <div class="kpi">
+      <div class="kpi-label">Rodeo Nacional</div>
+      <div class="kpi-value">51.6M</div>
+      <div class="kpi-sub">cabezas al 31/12/2024</div>
+      <div class="kpi-change down">▼ 2.2% vs 2023</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Pastoreo a Cielo Abierto</div>
+      <div class="kpi-value">~46.5M</div>
+      <div class="kpi-sub">~90% del rodeo nacional</div>
+      <div class="kpi-change" style="color:var(--aq);">Sin scoring crediticio</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Establecimientos</div>
+      <div class="kpi-value">131K</div>
+      <div class="kpi-sub">unidades productivas</div>
+      <div class="kpi-change">~310 cab/establecimiento</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Tasa de Destete</div>
+      <div class="kpi-value">65.2%</div>
+      <div class="kpi-sub">2° mejor histórico (serie 2007-2024)</div>
+      <div class="kpi-change up">▲ vs promedio 61.9%</div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:24px;">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Densidad Ganadera por Provincia</div>
+        <div class="card-badge" style="background:var(--aq-l);color:var(--aq);">SENASA 2024</div>
+      </div>
+      <div id="map-oportunidad" class="map-container"></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Stock por Provincia (Top 10)</div>
+      </div>
+      <table class="prov-table">
+        <thead><tr><th>Provincia</th><th>Cabezas (M)</th><th>Participación</th><th></th></tr></thead>
+        <tbody id="prov-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Gancho comercial -->
+  <div class="card" style="background:linear-gradient(135deg,var(--nv-d),var(--nv));color:white;border:none;">
+    <div style="display:flex;align-items:center;gap:20px;">
+      <div style="font-size:48px;">🐄</div>
+      <div style="flex:1;">
+        <div style="font-size:20px;font-weight:800;letter-spacing:-.3px;">46.5M de cabezas sin scoring crediticio automatizado</div>
+        <div style="font-size:13px;color:rgba(255,255,255,.7);margin-top:6px;">El 90% del rodeo nacional opera en pastoreo a cielo abierto, sin evaluación de riesgo basada en sensorización. Ningún banco en Argentina ofrece hoy un scoring ganadero por establecimiento. <strong style="color:var(--bl);">BBVA puede ser el primero.</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mención tambo y feedlot -->
+  <div class="mention-grid">
+    <div class="mention-box">
+      <div class="mention-box-title">🥛 Tambo <span class="mention-box-pct">&lt;5% del rodeo</span></div>
+      <div class="mention-box-text">Uso intensivo de tecnología (RFID, robots de ordeño, software de gestión). Los certificadores como SiloReal ya verifican activos vía caravanas electrónicas. <strong>Bold complementa al certificador:</strong> SiloReal certifica que el activo existe; BoldOS dice cuánto vale, cuál es su riesgo y cómo optimizarlo.</div>
+    </div>
+    <div class="mention-box">
+      <div class="mention-box-title">🌾 Feedlot <span class="mention-box-pct">&lt;5% del rodeo</span></div>
+      <div class="mention-box-text">Engorde en corral con control estricto de conversión alimenticia. Márgenes estrechos dependientes del precio del maíz y del ternero de invernada. Caso similar al tambo: la verificación del activo ya está resuelta, lo que falta es la inteligencia crediticia sobre el riesgo operativo.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     TAB 2: SCORING GANADERO
+     ============================================================ -->
+<div class="tab-content" id="tab-1">
+  <div class="section-title">Scoring Ganadero BoldOS</div>
+  <div class="section-sub">Seleccioná un establecimiento para ver el análisis de riesgo basado en señales multitemporales</div>
+
+  <div class="grid-sidebar">
+    <!-- Left: list -->
+    <div>
+      <div style="margin-bottom:12px;font-size:11px;font-weight:600;color:var(--g5);text-transform:uppercase;letter-spacing:.5px;">Establecimientos analizados</div>
+      <div class="est-list" id="est-list"></div>
+    </div>
+    <!-- Right: detail -->
+    <div id="scoring-detail">
+      <div class="card" style="text-align:center;padding:60px 40px;color:var(--g4);">
+        <div style="font-size:48px;margin-bottom:12px;">📊</div>
+        <div style="font-size:14px;font-weight:600;">Seleccioná un establecimiento</div>
+        <div style="font-size:12px;margin-top:4px;">para ver su scoring ganadero BoldOS</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     TAB 3: PRECALIFICACIÓN CREDITICIA
+     ============================================================ -->
+<div class="tab-content" id="tab-2">
+  <div class="section-title">Precalificación Crediticia Agronómica</div>
+  <div class="section-sub">Del scoring BoldOS a la recomendación de crédito para el oficial de BBVA</div>
+
+  <div id="credit-content">
+    <div class="card" style="text-align:center;padding:60px 40px;color:var(--g4);">
+      <div style="font-size:48px;margin-bottom:12px;">💳</div>
+      <div style="font-size:14px;font-weight:600;">Seleccioná un establecimiento en el Tab 2</div>
+      <div style="font-size:12px;margin-top:4px;">para ver la precalificación crediticia</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     TAB 4: MONITOREO QUINCENAL
+     ============================================================ -->
+<div class="tab-content" id="tab-3">
+  <div class="section-title">Monitoreo Quincenal Post-Desembolso</div>
+  <div class="section-sub">Seguimiento automático del riesgo ganadero cada 15 días mediante sensorización de pasturas</div>
+
+  <div id="monitoring-content">
+    <div class="card" style="text-align:center;padding:60px 40px;color:var(--g4);">
+      <div style="font-size:48px;margin-bottom:12px;">📡</div>
+      <div style="font-size:14px;font-weight:600;">Seleccioná un establecimiento en el Tab 2</div>
+      <div style="font-size:12px;margin-top:4px;">para ver el monitoreo quincenal</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA — Establecimientos, scores, NDVI, alertas
+// ============================================================
+
+const PROVINCIAS = [
+  { name:'Buenos Aires', cabezas:19400000, code:'BA', lat:-36.6, lng:-60.0 },
+  { name:'Santa Fe', cabezas:6000000, code:'SF', lat:-31.6, lng:-60.7 },
+  { name:'Corrientes', cabezas:4500000, code:'COR', lat:-28.8, lng:-57.9 },
+  { name:'Córdoba', cabezas:4300000, code:'CBA', lat:-31.4, lng:-64.2 },
+  { name:'Entre Ríos', cabezas:4300000, code:'ER', lat:-31.7, lng:-59.7 },
+  { name:'La Pampa', cabezas:2800000, code:'LP', lat:-36.6, lng:-64.3 },
+  { name:'Chaco', cabezas:2300000, code:'CHA', lat:-27.4, lng:-59.0 },
+  { name:'Santiago del Estero', cabezas:1600000, code:'SDE', lat:-27.8, lng:-64.3 },
+  { name:'Formosa', cabezas:1400000, code:'FOR', lat:-25.5, lng:-59.5 },
+  { name:'Salta', cabezas:1200000, code:'SAL', lat:-24.8, lng:-65.4 }
+];
+const TOTAL_NACIONAL = 51626909;
+
+const ESTABLECIMIENTOS = [
+  {
+    id:1, name:'La Cautiva', depto:'Chascomús', prov:'Buenos Aires',
+    renspa:'06.218.1.00342.01', cabezas:1200, ha:2800, actividad:'Cría',
+    lat:-35.57, lng:-58.01, score:74,
+    factors:{ pasturas:78, receptividad:72, clima:80, superficie:68, historial:70 },
+    creditLine:{ monto:185000, plazo:12, tasa:28.5, tipo:'Cría' },
+    ndvi:[0.52,0.55,0.58,0.61,0.63,0.65,0.62,0.58,0.54,0.50,0.48,0.45,0.47,0.50,0.53,0.56,0.59,0.62,0.64,0.66,0.63,0.60,0.57,0.54],
+    alerts:[
+      {type:'ok',title:'Pasturas estables',desc:'NDVI dentro del rango esperado para la época',date:'15/03/2025'},
+      {type:'warn',title:'Menor precipitación',desc:'30% menos de lluvia que el promedio quincenal en Chascomús',date:'01/03/2025'}
+    ],
+    semaforo:'verde',
+    collateral:{ prendadas:800, detectadas:[790,795,802,798,805,810,795,788,792,800,805,798,790,795,802,808,812,805,798,792,788,795,800,805], alertsCol:[
+      {type:'ok',title:'Cobertura estable',desc:'Cabezas detectadas consistentemente por encima del colateral prendado',date:'15/03/2025'}
+    ]}
+  },
+  {
+    id:2, name:'El Trébol', depto:'Gral. Madariaga', prov:'Buenos Aires',
+    renspa:'06.350.1.00187.01', cabezas:850, ha:1500, actividad:'Cría/Recría',
+    lat:-36.95, lng:-57.13, score:68,
+    factors:{ pasturas:65, receptividad:70, clima:72, superficie:64, historial:69 },
+    creditLine:{ monto:120000, plazo:18, tasa:30.0, tipo:'Recría' },
+    ndvi:[0.48,0.50,0.53,0.56,0.58,0.60,0.57,0.54,0.50,0.46,0.43,0.40,0.42,0.45,0.48,0.51,0.54,0.57,0.59,0.61,0.58,0.55,0.52,0.49],
+    alerts:[
+      {type:'ok',title:'Carga adecuada',desc:'Ratio carga/receptividad dentro de parámetros normales',date:'15/03/2025'}
+    ],
+    semaforo:'verde',
+    collateral:{ prendadas:550, detectadas:[540,545,548,552,555,558,550,545,540,535,530,528,532,538,542,548,552,555,550,545,540,538,542,548], alertsCol:[
+      {type:'ok',title:'Garantía cubierta',desc:'Ratio de cobertura promedio 98.5%',date:'15/03/2025'}
+    ]}
+  },
+  {
+    id:3, name:'San Martín', depto:'Gualeguaychú', prov:'Entre Ríos',
+    renspa:'30.049.1.01205.01', cabezas:2100, ha:4200, actividad:'Cría',
+    lat:-33.01, lng:-58.52, score:71,
+    factors:{ pasturas:74, receptividad:69, clima:75, superficie:72, historial:65 },
+    creditLine:{ monto:240000, plazo:12, tasa:29.0, tipo:'Cría' },
+    ndvi:[0.50,0.53,0.56,0.59,0.61,0.63,0.60,0.56,0.52,0.48,0.45,0.42,0.44,0.47,0.50,0.54,0.57,0.60,0.62,0.64,0.61,0.58,0.55,0.52],
+    alerts:[
+      {type:'ok',title:'Condiciones favorables',desc:'Buena recuperación de pasturas después de las lluvias de febrero',date:'15/03/2025'},
+      {type:'warn',title:'Historial de inundación',desc:'La zona registra riesgo de exceso hídrico en otoño',date:'01/02/2025'}
+    ],
+    semaforo:'verde',
+    collateral:{ prendadas:1400, detectadas:[1380,1390,1405,1415,1420,1430,1410,1395,1380,1370,1360,1350,1355,1370,1385,1400,1415,1425,1420,1410,1395,1385,1390,1400], alertsCol:[
+      {type:'ok',title:'Colateral verificado',desc:'Detección estable, sin variaciones significativas',date:'15/03/2025'}
+    ]}
+  },
+  {
+    id:4, name:'Los Cardales', depto:'Castellanos', prov:'Santa Fe',
+    renspa:'82.021.1.00876.01', cabezas:680, ha:900, actividad:'Recría/Engorde',
+    lat:-31.39, lng:-61.95, score:65,
+    factors:{ pasturas:62, receptividad:58, clima:70, superficie:75, historial:62 },
+    creditLine:{ monto:95000, plazo:18, tasa:31.0, tipo:'Recría/Engorde' },
+    ndvi:[0.45,0.48,0.51,0.54,0.56,0.58,0.55,0.52,0.48,0.44,0.41,0.38,0.40,0.43,0.46,0.49,0.52,0.55,0.57,0.59,0.56,0.53,0.50,0.47],
+    alerts:[
+      {type:'warn',title:'Receptividad ajustada',desc:'La carga animal está en el límite superior del rango recomendado para esta superficie',date:'15/03/2025'}
+    ],
+    semaforo:'amarillo',
+    collateral:{ prendadas:450, detectadas:[445,448,450,452,448,445,440,435,430,425,420,418,422,428,432,438,442,448,445,440,435,430,428,432], alertsCol:[
+      {type:'warn',title:'Cobertura descendente',desc:'Cabezas detectadas cayeron de 450 a 432 en los últimos 3 meses. Ratio actual: 96%',date:'15/03/2025'}
+    ]}
+  },
+  {
+    id:5, name:'La Esperanza', depto:'Mercedes', prov:'Corrientes',
+    renspa:'18.119.1.00543.01', cabezas:3500, ha:8000, actividad:'Cría extensiva',
+    lat:-29.18, lng:-58.08, score:82,
+    factors:{ pasturas:85, receptividad:80, clima:78, superficie:88, historial:79 },
+    creditLine:{ monto:420000, plazo:12, tasa:26.5, tipo:'Cría extensiva' },
+    ndvi:[0.55,0.58,0.61,0.64,0.66,0.68,0.65,0.62,0.58,0.54,0.51,0.48,0.50,0.53,0.56,0.59,0.62,0.65,0.67,0.69,0.66,0.63,0.60,0.57],
+    alerts:[
+      {type:'ok',title:'Excelente estado de pasturas',desc:'NDVI consistentemente alto, Corrientes con crecimiento del stock provincial (+3.5%)',date:'15/03/2025'}
+    ],
+    semaforo:'verde',
+    collateral:{ prendadas:2200, detectadas:[2180,2200,2220,2240,2260,2280,2250,2230,2210,2190,2170,2160,2180,2200,2220,2240,2260,2280,2270,2250,2230,2210,2220,2240], alertsCol:[
+      {type:'ok',title:'Cobertura holgada',desc:'Ratio promedio 102%. Rodeo estable con tendencia positiva',date:'15/03/2025'}
+    ]}
+  },
+  {
+    id:6, name:'Don Felipe', depto:'Río Primero', prov:'Córdoba',
+    renspa:'14.126.1.00412.01', cabezas:450, ha:600, actividad:'Mixto (agro+gan)',
+    lat:-31.35, lng:-63.40, score:43,
+    factors:{ pasturas:38, receptividad:35, clima:52, superficie:45, historial:48 },
+    creditLine:{ monto:45000, plazo:12, tasa:38.0, tipo:'Mixto' },
+    ndvi:[0.42,0.44,0.46,0.48,0.45,0.42,0.38,0.35,0.32,0.30,0.28,0.26,0.28,0.30,0.33,0.36,0.39,0.42,0.44,0.46,0.43,0.40,0.37,0.34],
+    alerts:[
+      {type:'danger',title:'Sobrecarga detectada',desc:'0.75 cab/ha supera la receptividad estimada del campo (0.55 cab/ha)',date:'15/03/2025'},
+      {type:'warn',title:'Sequía moderada',desc:'Déficit hídrico acumulado del 25% en los últimos 90 días en Río Primero',date:'01/03/2025'},
+      {type:'danger',title:'NDVI en descenso',desc:'Caída sostenida del índice de pasturas por 3 quincenas consecutivas',date:'15/02/2025'}
+    ],
+    semaforo:'rojo',
+    collateral:{ prendadas:300, detectadas:[295,290,288,285,280,275,268,260,255,248,240,235,238,242,245,248,250,248,245,240,235,230,228,225], alertsCol:[
+      {type:'danger',title:'Colateral en riesgo',desc:'Cabezas detectadas (225) representan el 75% del colateral prendado (300). Caída sostenida por 6 meses.',date:'15/03/2025'},
+      {type:'danger',title:'Posible descapitalización',desc:'Tendencia descendente de -23% en cabezas detectadas. Se recomienda verificación presencial inmediata.',date:'01/03/2025'}
+    ]}
+  },
+  {
+    id:7, name:'El Quebracho', depto:'Anta', prov:'Salta',
+    renspa:'66.007.1.00234.01', cabezas:1800, ha:12000, actividad:'Cría extensiva NOA',
+    lat:-23.95, lng:-63.55, score:38,
+    factors:{ pasturas:32, receptividad:40, clima:28, superficie:55, historial:38 },
+    creditLine:{ monto:80000, plazo:24, tasa:42.0, tipo:'Cría extensiva' },
+    ndvi:[0.38,0.40,0.42,0.44,0.42,0.38,0.34,0.30,0.26,0.23,0.20,0.18,0.20,0.22,0.25,0.28,0.31,0.34,0.36,0.38,0.35,0.32,0.29,0.26],
+    alerts:[
+      {type:'danger',title:'Sequía severa NOA',desc:'El departamento de Anta registra déficit hídrico extremo (>45%) en los últimos 120 días',date:'15/03/2025'},
+      {type:'danger',title:'Pasturas críticas',desc:'NDVI por debajo del umbral mínimo (0.30) durante 4 quincenas consecutivas',date:'01/03/2025'},
+      {type:'warn',title:'Baja receptividad',desc:'Campo natural degradado, receptividad estimada en 0.12 cab/ha vs carga actual 0.15',date:'15/02/2025'}
+    ],
+    semaforo:'rojo',
+    collateral:{ prendadas:1200, detectadas:[1190,1180,1170,1155,1140,1120,1100,1080,1060,1040,1020,1000,990,985,990,1000,1010,1020,1015,1005,995,985,980,975], alertsCol:[
+      {type:'danger',title:'Garantía insuficiente',desc:'Cabezas detectadas (975) cubren solo el 81% del colateral prendado (1200). La sequía forzó ventas de emergencia.',date:'15/03/2025'},
+      {type:'warn',title:'Dispersión anómala',desc:'Los animales detectados se concentran en el 30% del campo con acceso a agua. El 70% restante sin señal de hacienda.',date:'01/03/2025'}
+    ]}
+  },
+  {
+    id:8, name:'Santa Rosa', depto:'Pilcomayo', prov:'Formosa',
+    renspa:'34.042.1.00098.01', cabezas:950, ha:3200, actividad:'Cría NEA',
+    lat:-25.37, lng:-58.17, score:58,
+    factors:{ pasturas:55, receptividad:60, clima:52, superficie:65, historial:58 },
+    creditLine:{ monto:110000, plazo:18, tasa:34.0, tipo:'Cría' },
+    ndvi:[0.46,0.48,0.50,0.52,0.54,0.56,0.53,0.50,0.47,0.44,0.41,0.38,0.40,0.42,0.45,0.48,0.50,0.53,0.55,0.57,0.54,0.51,0.48,0.45],
+    alerts:[
+      {type:'warn',title:'Estrés térmico',desc:'Temperaturas máximas sostenidas >38°C durante las últimas 3 semanas',date:'15/03/2025'},
+      {type:'ok',title:'Superficie adecuada',desc:'Buena relación entre superficie ganadera efectiva y superficie total',date:'01/03/2025'}
+    ],
+    semaforo:'amarillo',
+    collateral:{ prendadas:600, detectadas:[595,590,588,585,580,578,575,570,565,560,558,555,558,562,565,568,572,575,570,565,562,558,555,560], alertsCol:[
+      {type:'warn',title:'Cobertura en baja leve',desc:'Cabezas detectadas (560) al 93% del colateral prendado (600). Variación atribuible a estrés térmico.',date:'15/03/2025'}
+    ]}
+  }
+];
+
+const MONTHS_Q = ['E1','E2','F1','F2','M1','M2','A1','A2','My1','My2','Jn1','Jn2','Jl1','Jl2','Ag1','Ag2','S1','S2','O1','O2','N1','N2','D1','D2'];
+const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const SEASON_DATA = [
+  {m:'Ene',type:'expense'},{m:'Feb',type:'expense'},{m:'Mar',type:'neutral'},
+  {m:'Abr',type:'income'},{m:'May',type:'income'},{m:'Jun',type:'neutral'},
+  {m:'Jul',type:'neutral'},{m:'Ago',type:'expense'},{m:'Sep',type:'expense'},
+  {m:'Oct',type:'neutral'},{m:'Nov',type:'neutral'},{m:'Dic',type:'expense'}
+];
+
+let selectedEst = null;
+let map1 = null;
+
+// ============================================================
+// TAB SWITCHING
+// ============================================================
+function switchTab(idx) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+  document.querySelectorAll('.tab-content').forEach((c,i) => c.classList.toggle('active', i===idx));
+  if (idx===0 && !map1) initMap1();
+}
+
+// ============================================================
+// TAB 1: OPORTUNIDAD DE MERCADO
+// ============================================================
+function initMap1() {
+  map1 = L.map('map-oportunidad').setView([-34, -62], 5);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '©CartoDB', maxZoom: 18
+  }).addTo(map1);
+  
+  ESTABLECIMIENTOS.forEach(e => {
+    const color = e.score >= 70 ? '#49A942' : e.score >= 50 ? '#F5A623' : '#E63946';
+    const circle = L.circleMarker([e.lat, e.lng], {
+      radius: Math.sqrt(e.cabezas) / 8,
+      fillColor: color, fillOpacity: 0.7,
+      color: color, weight: 1, opacity: 0.9
+    }).addTo(map1);
+    circle.bindPopup(`<strong>${e.name}</strong><br>${e.depto}, ${e.prov}<br>${e.cabezas.toLocaleString()} cab · ${e.ha.toLocaleString()} ha<br>Score: ${e.score}/100`);
+  });
+  
+  PROVINCIAS.forEach(p => {
+    const radius = Math.sqrt(p.cabezas) / 120;
+    L.circleMarker([p.lat, p.lng], {
+      radius: radius, fillColor: '#1973B8', fillOpacity: 0.15,
+      color: '#1973B8', weight: 1, opacity: 0.3
+    }).addTo(map1);
+  });
+}
+
+function renderProvTable() {
+  const tbody = document.getElementById('prov-table-body');
+  const maxCab = PROVINCIAS[0].cabezas;
+  tbody.innerHTML = PROVINCIAS.map(p => {
+    const pct = (p.cabezas / TOTAL_NACIONAL * 100).toFixed(1);
+    const barW = (p.cabezas / maxCab * 100).toFixed(0);
+    return `<tr>
+      <td style="font-weight:600;">${p.name}</td>
+      <td>${(p.cabezas/1e6).toFixed(1)}M</td>
+      <td>${pct}%</td>
+      <td><div class="prov-bar"><div class="prov-bar-fill" style="width:${barW}%"></div></div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ============================================================
+// TAB 2: SCORING
+// ============================================================
+function renderEstList() {
+  const list = document.getElementById('est-list');
+  list.innerHTML = ESTABLECIMIENTOS.map(e => {
+    const cls = e.score >= 70 ? 'high' : e.score >= 50 ? 'mid' : 'low';
+    return `<div class="est-item" id="est-${e.id}" onclick="selectEst(${e.id})">
+      <div class="est-score ${cls}">${e.score}</div>
+      <div class="est-info">
+        <div class="est-name">${e.name}</div>
+        <div class="est-loc">${e.depto}, ${e.prov}</div>
+        <div class="est-meta">
+          <span class="est-tag">${e.cabezas.toLocaleString()} cab</span>
+          <span class="est-tag">${e.ha.toLocaleString()} ha</span>
+          <span class="est-tag">${e.actividad}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function selectEst(id) {
+  selectedEst = ESTABLECIMIENTOS.find(e => e.id === id);
+  document.querySelectorAll('.est-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('est-'+id).classList.add('active');
+  renderScoringDetail();
+  renderCreditDetail();
+  renderMonitoringDetail();
+}
+
+function renderScoringDetail() {
+  const e = selectedEst;
+  if (!e) return;
+  const cls = e.score >= 70 ? 'high' : e.score >= 50 ? 'mid' : 'low';
+  const bgColor = e.score >= 70 ? 'var(--gn)' : e.score >= 50 ? 'var(--am)' : 'var(--rd)';
+  
+  const factorNames = {
+    pasturas: 'Señal de Pasturas',
+    receptividad: 'Receptividad',
+    clima: 'Riesgo Climático',
+    superficie: 'Sup. Efectiva',
+    historial: 'Historial Productivo'
+  };
+  
+  const detail = document.getElementById('scoring-detail');
+  detail.innerHTML = `
+    <div class="card" style="margin-bottom:20px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <div>
+          <div style="font-size:18px;font-weight:800;color:var(--nv-d);">${e.name}</div>
+          <div style="font-size:12px;color:var(--g5);">${e.depto}, ${e.prov} · RENSPA: ${e.renspa}</div>
+        </div>
+        <div class="semaforo ${e.semaforo}">
+          <span class="semaforo-dot"></span>
+          ${e.semaforo === 'verde' ? 'Riesgo Bajo' : e.semaforo === 'amarillo' ? 'Riesgo Medio' : 'Riesgo Alto'}
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;">
+        <div style="text-align:center;padding:10px;background:var(--g1);border-radius:var(--radius-sm);">
+          <div style="font-size:10px;color:var(--g5);font-weight:600;">CABEZAS</div>
+          <div style="font-size:20px;font-weight:800;color:var(--nv-d);">${e.cabezas.toLocaleString()}</div>
+        </div>
+        <div style="text-align:center;padding:10px;background:var(--g1);border-radius:var(--radius-sm);">
+          <div style="font-size:10px;color:var(--g5);font-weight:600;">HECTÁREAS</div>
+          <div style="font-size:20px;font-weight:800;color:var(--nv-d);">${e.ha.toLocaleString()}</div>
+        </div>
+        <div style="text-align:center;padding:10px;background:var(--g1);border-radius:var(--radius-sm);">
+          <div style="font-size:10px;color:var(--g5);font-weight:600;">CARGA</div>
+          <div style="font-size:20px;font-weight:800;color:var(--nv-d);">${(e.cabezas/e.ha).toFixed(2)}</div>
+          <div style="font-size:9px;color:var(--g4);">cab/ha</div>
+        </div>
+        <div style="text-align:center;padding:10px;background:var(--g1);border-radius:var(--radius-sm);">
+          <div style="font-size:10px;color:var(--g5);font-weight:600;">ACTIVIDAD</div>
+          <div style="font-size:14px;font-weight:700;color:var(--nv-d);margin-top:4px;">${e.actividad}</div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:16px;">Score BoldOS</div>
+        <div class="score-big">
+          <div class="score-circle" style="background:${bgColor};">${e.score}</div>
+          <div class="score-label">de 100 puntos</div>
+        </div>
+        <div class="radar-wrap">
+          ${renderRadar(e.factors)}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:16px;">Desglose de Factores</div>
+        <div class="factor-list">
+          ${Object.entries(e.factors).map(([k,v]) => {
+            const color = v >= 70 ? 'var(--gn)' : v >= 50 ? 'var(--am)' : 'var(--rd)';
+            return `<div class="factor">
+              <div class="factor-name">${factorNames[k]}</div>
+              <div class="factor-bar-bg"><div class="factor-bar" style="width:${v}%;background:${color};"></div></div>
+              <div class="factor-val" style="color:${color};">${v}</div>
+            </div>`;
+          }).join('')}
+        </div>
+        <div style="margin-top:20px;padding:14px;background:var(--g1);border-radius:var(--radius-sm);font-size:11px;color:var(--g6);line-height:1.6;">
+          <strong>Análisis BoldOS:</strong> ${generateAnalysis(e)}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderRadar(factors) {
+  const keys = Object.keys(factors);
+  const n = keys.length;
+  const cx = 150, cy = 140, R = 80;
+  const labels = ['Pasturas','Receptividad','Clima','Superficie','Historial'];
+  
+  let gridLines = '';
+  [0.25, 0.5, 0.75, 1.0].forEach(scale => {
+    let pts = [];
+    for (let i = 0; i < n; i++) {
+      const angle = (Math.PI * 2 * i / n) - Math.PI / 2;
+      pts.push(`${cx + R * scale * Math.cos(angle)},${cy + R * scale * Math.sin(angle)}`);
+    }
+    gridLines += `<polygon points="${pts.join(' ')}" fill="none" stroke="var(--g2)" stroke-width="1"/>`;
+  });
+  
+  let axes = '';
+  for (let i = 0; i < n; i++) {
+    const angle = (Math.PI * 2 * i / n) - Math.PI / 2;
+    axes += `<line x1="${cx}" y1="${cy}" x2="${cx + R * Math.cos(angle)}" y2="${cy + R * Math.sin(angle)}" stroke="var(--g2)" stroke-width="1"/>`;
+  }
+  
+  let dataPts = [];
+  const vals = Object.values(factors);
+  for (let i = 0; i < n; i++) {
+    const angle = (Math.PI * 2 * i / n) - Math.PI / 2;
+    const r = (vals[i] / 100) * R;
+    dataPts.push(`${cx + r * Math.cos(angle)},${cy + r * Math.sin(angle)}`);
+  }
+  
+  let labelEls = '';
+  for (let i = 0; i < n; i++) {
+    const angle = (Math.PI * 2 * i / n) - Math.PI / 2;
+    const lx = cx + (R + 24) * Math.cos(angle);
+    const ly = cy + (R + 24) * Math.sin(angle);
+    const anchor = Math.abs(Math.cos(angle)) < 0.1 ? 'middle' : Math.cos(angle) > 0 ? 'start' : 'end';
+    labelEls += `<text x="${lx}" y="${ly}" text-anchor="${anchor}" dominant-baseline="middle" fill="var(--g5)" font-size="11" font-weight="600">${labels[i]}</text>`;
+  }
+  
+  return `<svg width="300" height="280" viewBox="0 0 300 280">
+    ${gridLines}${axes}
+    <polygon points="${dataPts.join(' ')}" fill="rgba(25,115,184,0.15)" stroke="var(--aq)" stroke-width="2"/>
+    ${dataPts.map(pt => `<circle cx="${pt.split(',')[0]}" cy="${pt.split(',')[1]}" r="3" fill="var(--aq)"/>`).join('')}
+    ${labelEls}
+  </svg>`;
+}
+
+function generateAnalysis(e) {
+  if (e.score >= 70) {
+    return `El establecimiento ${e.name} presenta un perfil de riesgo bajo. Las señales de pasturas muestran un NDVI consistente con la época, la carga animal (${(e.cabezas/e.ha).toFixed(2)} cab/ha) se encuentra dentro del rango de receptividad estimado, y el historial climático de la zona no presenta anomalías significativas. Recomendación: apto para línea crediticia estándar.`;
+  } else if (e.score >= 50) {
+    return `El establecimiento ${e.name} presenta un perfil de riesgo moderado. Se detectan señales de atención en ${e.factors.receptividad < 60 ? 'la relación carga/receptividad' : 'las condiciones climáticas de la zona'}. La carga animal (${(e.cabezas/e.ha).toFixed(2)} cab/ha) requiere monitoreo. Recomendación: evaluar con condiciones ajustadas y seguimiento quincenal reforzado.`;
+  } else {
+    return `El establecimiento ${e.name} presenta un perfil de riesgo elevado. Se detectan alertas en múltiples factores: ${e.factors.pasturas < 40 ? 'deterioro significativo de pasturas, ' : ''}${e.factors.clima < 40 ? 'riesgo climático severo (sequía), ' : ''}${e.factors.receptividad < 40 ? 'sobrecarga respecto a la receptividad del campo. ' : ''}Recomendación: requiere evaluación presencial antes de precalificación. Monitoreo intensivo si se aprueba.`;
+  }
+}
+
+// ============================================================
+// TAB 3: PRECALIFICACIÓN
+// ============================================================
+function renderCreditDetail() {
+  const e = selectedEst;
+  if (!e) return;
+  const c = e.creditLine;
+  const percentile = Math.min(95, Math.max(5, e.score + Math.floor(Math.random()*10) - 5));
+  
+  document.getElementById('credit-content').innerHTML = `
+    <div class="grid-2" style="margin-bottom:20px;">
+      <div class="credit-box">
+        <div class="credit-title">Línea Recomendada para ${e.name}</div>
+        <div class="credit-amount">USD ${c.monto.toLocaleString()}</div>
+        <div class="credit-detail">${c.tipo} · Score BoldOS: ${e.score}/100</div>
+        <div class="credit-grid">
+          <div class="credit-metric">
+            <div class="credit-metric-label">Plazo</div>
+            <div class="credit-metric-val">${c.plazo} meses</div>
+          </div>
+          <div class="credit-metric">
+            <div class="credit-metric-label">Tasa sugerida</div>
+            <div class="credit-metric-val">${c.tasa}% TNA</div>
+          </div>
+          <div class="credit-metric">
+            <div class="credit-metric-label">Cuota est.</div>
+            <div class="credit-metric-val">USD ${Math.round(c.monto / c.plazo).toLocaleString()}/m</div>
+          </div>
+          <div class="credit-metric">
+            <div class="credit-metric-label">Garantía</div>
+            <div class="credit-metric-val">${e.cabezas.toLocaleString()} cab</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px;">Posición en su zona</div>
+        <div style="font-size:12px;color:var(--g5);margin-bottom:16px;">
+          Este establecimiento está en el <strong style="color:var(--nv-d);">percentil ${percentile}</strong> de los establecimientos ganaderos de ${e.prov} evaluados por BoldOS.
+        </div>
+        <div class="percentile-bar">
+          <div class="percentile-marker" style="left:${percentile}%;">
+            <div class="percentile-label">P${percentile} · ${e.name}</div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--g4);margin-top:4px;">
+          <span>Mayor riesgo</span><span>Menor riesgo</span>
+        </div>
+        
+        <div style="margin-top:24px;">
+          <div class="card-title" style="margin-bottom:8px;">Estacionalidad de Ingresos</div>
+          <div style="font-size:11px;color:var(--g5);margin-bottom:8px;">
+            ${c.tipo === 'Cría' || c.tipo === 'Cría extensiva' ? 'Venta de terneros concentrada en otoño (Abr-May)' : 'Ingresos distribuidos según ciclo de engorde'}
+          </div>
+          <div class="season-row">
+            ${SEASON_DATA.map(s => `<div class="season-month ${s.type}">${s.m}</div>`).join('')}
+          </div>
+          <div style="display:flex;gap:12px;margin-top:6px;font-size:10px;color:var(--g5);">
+            <span>🟢 Ingreso</span><span>🔴 Gasto</span><span>⚪ Neutro</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card">
+      <div class="card-title" style="margin-bottom:4px;">Resumen para el Oficial de Crédito</div>
+      <div style="font-size:11px;color:var(--g5);margin-bottom:16px;">Información pre-procesada por BoldOS para la evaluación crediticia</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;">
+        <div style="padding:16px;background:var(--g1);border-radius:var(--radius-sm);">
+          <div style="font-size:10px;font-weight:600;color:var(--g5);text-transform:uppercase;margin-bottom:6px;">Ratio Carga/Receptividad</div>
+          <div style="font-size:24px;font-weight:800;color:${e.factors.receptividad >= 60 ? 'var(--gn-d)' : 'var(--rd)'};">
+            ${(e.cabezas/e.ha).toFixed(2)}
+          </div>
+          <div style="font-size:11px;color:var(--g4);">cab/ha ${e.factors.receptividad >= 60 ? '(dentro del rango)' : '(excede receptividad)'}</div>
+        </div>
+        <div style="padding:16px;background:var(--g1);border-radius:var(--radius-sm);">
+          <div style="font-size:10px;font-weight:600;color:var(--g5);text-transform:uppercase;margin-bottom:6px;">Riesgo de Sequía</div>
+          <div style="font-size:24px;font-weight:800;color:${e.factors.clima >= 60 ? 'var(--gn-d)' : e.factors.clima >= 40 ? 'var(--am-d)' : 'var(--rd)'};">
+            ${e.factors.clima >= 60 ? 'Bajo' : e.factors.clima >= 40 ? 'Medio' : 'Alto'}
+          </div>
+          <div style="font-size:11px;color:var(--g4);">Basado en historial + pronóstico</div>
+        </div>
+        <div style="padding:16px;background:var(--g1);border-radius:var(--radius-sm);">
+          <div style="font-size:10px;font-weight:600;color:var(--g5);text-transform:uppercase;margin-bottom:6px;">Superficie Ganadera Efectiva</div>
+          <div style="font-size:24px;font-weight:800;color:var(--nv-d);">
+            ${Math.round(e.ha * e.factors.superficie / 100).toLocaleString()}
+          </div>
+          <div style="font-size:11px;color:var(--g4);">ha (${e.factors.superficie}% de ${e.ha.toLocaleString()} ha totales)</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================
+// TAB 4: MONITOREO
+// ============================================================
+function renderMonitoringDetail() {
+  const e = selectedEst;
+  if (!e) return;
+  
+  const ndviMin = Math.min(...e.ndvi);
+  const ndviMax = Math.max(...e.ndvi);
+  const chartW = 700, chartH = 180, padL = 40, padR = 10, padT = 10, padB = 30;
+  const plotW = chartW - padL - padR;
+  const plotH = chartH - padT - padB;
+  
+  // Build NDVI line
+  let pathD = '';
+  let areaD = '';
+  const points = e.ndvi.map((v, i) => {
+    const x = padL + (i / (e.ndvi.length - 1)) * plotW;
+    const y = padT + plotH - ((v - 0.15) / (0.75 - 0.15)) * plotH;
+    return { x, y, v };
+  });
+  
+  pathD = 'M' + points.map(p => `${p.x},${p.y}`).join(' L');
+  areaD = pathD + ` L${points[points.length-1].x},${padT + plotH} L${points[0].x},${padT + plotH} Z`;
+  
+  // Color zones
+  const thresholdHigh = padT + plotH - ((0.50 - 0.15) / (0.75 - 0.15)) * plotH;
+  const thresholdLow = padT + plotH - ((0.30 - 0.15) / (0.75 - 0.15)) * plotH;
+  
+  // X labels (quarterly)
+  let xLabels = '';
+  [0, 6, 12, 18, 23].forEach(i => {
+    const x = padL + (i / (e.ndvi.length - 1)) * plotW;
+    xLabels += `<text x="${x}" y="${chartH - 5}" text-anchor="middle" fill="var(--g4)" font-size="9">${MONTHS_Q[i]}</text>`;
+  });
+  
+  // Y labels
+  let yLabels = '';
+  [0.20, 0.30, 0.40, 0.50, 0.60, 0.70].forEach(v => {
+    const y = padT + plotH - ((v - 0.15) / (0.75 - 0.15)) * plotH;
+    yLabels += `<text x="${padL - 6}" y="${y + 3}" text-anchor="end" fill="var(--g4)" font-size="9">${v.toFixed(1)}</text>`;
+    yLabels += `<line x1="${padL}" y1="${y}" x2="${chartW - padR}" y2="${y}" stroke="var(--g2)" stroke-width="0.5"/>`;
+  });
+  
+  const ndviSvg = `<svg width="100%" viewBox="0 0 ${chartW} ${chartH}" preserveAspectRatio="xMidYMid meet">
+    <!-- Zones -->
+    <rect x="${padL}" y="${padT}" width="${plotW}" height="${thresholdHigh - padT}" fill="rgba(73,169,66,0.06)"/>
+    <rect x="${padL}" y="${thresholdHigh}" width="${plotW}" height="${thresholdLow - thresholdHigh}" fill="rgba(245,166,35,0.06)"/>
+    <rect x="${padL}" y="${thresholdLow}" width="${plotW}" height="${padT + plotH - thresholdLow}" fill="rgba(230,57,70,0.06)"/>
+    <!-- Threshold lines -->
+    <line x1="${padL}" y1="${thresholdHigh}" x2="${chartW-padR}" y2="${thresholdHigh}" stroke="var(--gn)" stroke-width="0.5" stroke-dasharray="4,3"/>
+    <line x1="${padL}" y1="${thresholdLow}" x2="${chartW-padR}" y2="${thresholdLow}" stroke="var(--rd)" stroke-width="0.5" stroke-dasharray="4,3"/>
+    <text x="${chartW-padR-2}" y="${thresholdHigh-3}" text-anchor="end" fill="var(--gn)" font-size="8">Óptimo 0.50</text>
+    <text x="${chartW-padR-2}" y="${thresholdLow-3}" text-anchor="end" fill="var(--rd)" font-size="8">Crítico 0.30</text>
+    ${yLabels}
+    ${xLabels}
+    <!-- Area -->
+    <path d="${areaD}" fill="rgba(25,115,184,0.1)"/>
+    <!-- Line -->
+    <path d="${pathD}" fill="none" stroke="var(--aq)" stroke-width="2"/>
+    <!-- Dots -->
+    ${points.map(p => {
+      const c = p.v >= 0.5 ? 'var(--gn)' : p.v >= 0.3 ? 'var(--am)' : 'var(--rd)';
+      return `<circle cx="${p.x}" cy="${p.y}" r="3" fill="${c}" stroke="white" stroke-width="1"/>`;
+    }).join('')}
+  </svg>`;
+  
+  // Semáforo timeline
+  const semStates = e.ndvi.map((v, i) => {
+    if (v >= 0.50) return 'verde';
+    if (v >= 0.30) return 'amarillo';
+    return 'rojo';
+  });
+  
+  document.getElementById('monitoring-content').innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+      <div>
+        <div style="font-size:16px;font-weight:800;color:var(--nv-d);">${e.name}</div>
+        <div style="font-size:12px;color:var(--g5);">${e.depto}, ${e.prov} · RENSPA: ${e.renspa}</div>
+      </div>
+      <div class="semaforo ${e.semaforo}">
+        <span class="semaforo-dot"></span>
+        Semáforo actual: ${e.semaforo === 'verde' ? 'Verde' : e.semaforo === 'amarillo' ? 'Amarillo' : 'Rojo'}
+      </div>
+    </div>
+    
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header">
+        <div class="card-title">Evolución NDVI de Pasturas — Últimos 12 meses (quincenal)</div>
+        <div class="card-badge" style="background:var(--aq-l);color:var(--aq);">Sensorización BoldOS</div>
+      </div>
+      <div class="ndvi-chart">${ndviSvg}</div>
+      <div style="display:flex;gap:16px;margin-top:12px;font-size:10px;color:var(--g5);">
+        <span><span style="display:inline-block;width:10px;height:10px;background:var(--gn);border-radius:50%;vertical-align:middle;margin-right:4px;"></span>NDVI ≥ 0.50 (óptimo)</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:var(--am);border-radius:50%;vertical-align:middle;margin-right:4px;"></span>0.30 – 0.50 (atención)</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:var(--rd);border-radius:50%;vertical-align:middle;margin-right:4px;"></span>NDVI < 0.30 (crítico)</span>
+      </div>
+    </div>
+    
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px;">Alertas del Período</div>
+        <div class="alert-list">
+          ${e.alerts.map(a => `
+            <div class="alert-item ${a.type === 'danger' ? 'danger' : a.type === 'warn' ? 'warn' : 'ok'}">
+              <div class="alert-icon">${a.type === 'danger' ? '🔴' : a.type === 'warn' ? '🟡' : '🟢'}</div>
+              <div class="alert-text">
+                <div class="alert-title">${a.title}</div>
+                <div class="alert-desc">${a.desc}</div>
+                <div class="alert-date">${a.date}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px;">Evolución del Semáforo de Riesgo</div>
+        <div style="font-size:11px;color:var(--g5);margin-bottom:12px;">Historial de estados del semáforo quincenal</div>
+        <div class="monitoring-timeline">
+          ${semStates.map((s, i) => {
+            const h = 20 + (e.ndvi[i] - 0.15) / (0.75 - 0.15) * 80;
+            const color = s === 'verde' ? 'var(--gn)' : s === 'amarillo' ? 'var(--am)' : 'var(--rd)';
+            return `<div class="mt-bar" style="height:${h}%;background:${color};opacity:${0.5 + i/48};" title="${MONTHS_Q[i]}: NDVI ${e.ndvi[i].toFixed(2)}">
+              ${i % 4 === 0 ? `<span class="mt-label">${MONTHS_Q[i]}</span>` : ''}
+            </div>`;
+          }).join('')}
+        </div>
+        
+        <div style="margin-top:28px;padding:14px;background:var(--g1);border-radius:var(--radius-sm);">
+          <div style="font-size:11px;font-weight:700;color:var(--g6);margin-bottom:4px;">Resumen para el banco</div>
+          <div style="font-size:11px;color:var(--g5);line-height:1.6;">
+            ${e.semaforo === 'verde' 
+              ? `${e.name} mantiene condiciones estables. No se requieren acciones preventivas. Próxima revisión en 15 días.`
+              : e.semaforo === 'amarillo'
+              ? `${e.name} presenta señales de atención. Se recomienda seguimiento reforzado y contacto con el productor para evaluar plan de contingencia.`
+              : `${e.name} presenta alertas activas en múltiples indicadores. Se recomienda activar protocolo de seguimiento intensivo y evaluar reestructuración si las condiciones persisten en las próximas 2 quincenas.`
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- ── AUDITORÍA DE COLATERAL ── -->
+    <div style="margin-top:28px;margin-bottom:8px;display:flex;align-items:center;gap:10px;">
+      <div style="font-size:16px;font-weight:800;color:var(--nv-d);">Auditoría Digital de Colateral</div>
+      <div class="card-badge" style="background:var(--nv);color:white;">Garantía Prendaria</div>
+    </div>
+    <div style="font-size:12px;color:var(--g5);margin-bottom:16px;">Verificación quincenal de cabezas detectadas vs. cabezas en garantía del préstamo</div>
+    
+    ${e.collateral ? renderCollateral(e) : '<div class="card" style="padding:30px;text-align:center;color:var(--g4);">Sin préstamo con garantía prendaria activo</div>'}
+  `;
+}
+
+function renderCollateral(e) {
+  const col = e.collateral;
+  const lastDetected = col.detectadas[col.detectadas.length - 1];
+  const coverage = ((lastDetected / col.prendadas) * 100).toFixed(1);
+  const coverageClass = coverage >= 100 ? 'verde' : coverage >= 80 ? 'amarillo' : 'rojo';
+  const trend = lastDetected - col.detectadas[col.detectadas.length - 7];
+  const trendPct = ((trend / col.detectadas[col.detectadas.length - 7]) * 100).toFixed(1);
+  
+  // Build collateral chart
+  const chartW = 700, chartH = 180, padL = 50, padR = 10, padT = 10, padB = 30;
+  const plotW = chartW - padL - padR;
+  const plotH = chartH - padT - padB;
+  
+  const allVals = [...col.detectadas, col.prendadas];
+  const minV = Math.min(...allVals) * 0.9;
+  const maxV = Math.max(...allVals) * 1.08;
+  
+  const colPoints = col.detectadas.map((v, i) => {
+    const x = padL + (i / (col.detectadas.length - 1)) * plotW;
+    const y = padT + plotH - ((v - minV) / (maxV - minV)) * plotH;
+    return { x, y, v };
+  });
+  
+  const prendadasY = padT + plotH - ((col.prendadas - minV) / (maxV - minV)) * plotH;
+  const threshold80Y = padT + plotH - ((col.prendadas * 0.8 - minV) / (maxV - minV)) * plotH;
+  
+  const pathD = 'M' + colPoints.map(p => `${p.x},${p.y}`).join(' L');
+  const areaD = pathD + ` L${colPoints[colPoints.length-1].x},${padT + plotH} L${colPoints[0].x},${padT + plotH} Z`;
+  
+  // X labels
+  let xLabels = '';
+  [0, 6, 12, 18, 23].forEach(i => {
+    const x = padL + (i / (col.detectadas.length - 1)) * plotW;
+    xLabels += `<text x="${x}" y="${chartH - 5}" text-anchor="middle" fill="var(--g4)" font-size="9">${MONTHS_Q[i]}</text>`;
+  });
+  
+  // Y labels
+  let yLabels = '';
+  const step = Math.ceil((maxV - minV) / 5 / 50) * 50;
+  for (let v = Math.ceil(minV / step) * step; v <= maxV; v += step) {
+    const y = padT + plotH - ((v - minV) / (maxV - minV)) * plotH;
+    yLabels += `<text x="${padL - 6}" y="${y + 3}" text-anchor="end" fill="var(--g4)" font-size="9">${v}</text>`;
+    yLabels += `<line x1="${padL}" y1="${y}" x2="${chartW - padR}" y2="${y}" stroke="var(--g2)" stroke-width="0.5"/>`;
+  }
+  
+  const colSvg = `<svg width="100%" viewBox="0 0 ${chartW} ${chartH}" preserveAspectRatio="xMidYMid meet">
+    <!-- Danger zone below 80% -->
+    <rect x="${padL}" y="${threshold80Y}" width="${plotW}" height="${padT + plotH - threshold80Y}" fill="rgba(230,57,70,0.05)"/>
+    <!-- Prendadas line -->
+    <line x1="${padL}" y1="${prendadasY}" x2="${chartW-padR}" y2="${prendadasY}" stroke="var(--nv)" stroke-width="1.5" stroke-dasharray="6,4"/>
+    <text x="${chartW-padR-2}" y="${prendadasY-5}" text-anchor="end" fill="var(--nv)" font-size="9" font-weight="700">Garantía: ${col.prendadas} cab</text>
+    <!-- 80% threshold -->
+    <line x1="${padL}" y1="${threshold80Y}" x2="${chartW-padR}" y2="${threshold80Y}" stroke="var(--rd)" stroke-width="0.5" stroke-dasharray="3,3"/>
+    <text x="${chartW-padR-2}" y="${threshold80Y-4}" text-anchor="end" fill="var(--rd)" font-size="8">Umbral 80%: ${Math.round(col.prendadas*0.8)} cab</text>
+    ${yLabels}
+    ${xLabels}
+    <!-- Area -->
+    <path d="${areaD}" fill="rgba(25,115,184,0.08)"/>
+    <!-- Line -->
+    <path d="${pathD}" fill="none" stroke="var(--aq)" stroke-width="2.5"/>
+    <!-- Dots -->
+    ${colPoints.map(p => {
+      const c = p.v >= col.prendadas ? 'var(--gn)' : p.v >= col.prendadas * 0.8 ? 'var(--am)' : 'var(--rd)';
+      return `<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="${c}" stroke="white" stroke-width="1.5"/>`;
+    }).join('')}
+    <!-- Last value label -->
+    <text x="${colPoints[colPoints.length-1].x + 5}" y="${colPoints[colPoints.length-1].y + 4}" fill="var(--aq)" font-size="11" font-weight="700">${lastDetected}</text>
+  </svg>`;
+  
+  return `
+    <div class="kpi-strip" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px;">
+      <div class="kpi" style="border-left:3px solid ${coverageClass === 'verde' ? 'var(--gn)' : coverageClass === 'amarillo' ? 'var(--am)' : 'var(--rd)'};">
+        <div class="kpi-label">Cobertura de Garantía</div>
+        <div class="kpi-value" style="color:${coverageClass === 'verde' ? 'var(--gn-d)' : coverageClass === 'amarillo' ? 'var(--am-d)' : 'var(--rd)'};">${coverage}%</div>
+        <div class="kpi-sub">cab detectadas / cab prendadas</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Cabezas en Garantía</div>
+        <div class="kpi-value">${col.prendadas.toLocaleString()}</div>
+        <div class="kpi-sub">prenda registrada</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Cabezas Detectadas</div>
+        <div class="kpi-value">${lastDetected.toLocaleString()}</div>
+        <div class="kpi-sub">última sensorización</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Tendencia 3 meses</div>
+        <div class="kpi-value" style="font-size:22px;">${trend >= 0 ? '+' : ''}${trend}</div>
+        <div class="kpi-change ${trend >= 0 ? 'up' : 'down'}">${trend >= 0 ? '▲' : '▼'} ${Math.abs(trendPct)}%</div>
+      </div>
+    </div>
+    
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header">
+        <div class="card-title">Cabezas Detectadas vs. Garantía Prendaria — Últimos 12 meses</div>
+        <div class="card-badge" style="background:var(--aq-l);color:var(--aq);">Sensorización BoldOS</div>
+      </div>
+      <div class="ndvi-chart">${colSvg}</div>
+      <div style="display:flex;gap:16px;margin-top:12px;font-size:10px;color:var(--g5);">
+        <span><span style="display:inline-block;width:20px;height:2px;background:var(--aq);vertical-align:middle;margin-right:4px;"></span>Cabezas detectadas</span>
+        <span><span style="display:inline-block;width:20px;height:2px;background:var(--nv);vertical-align:middle;margin-right:4px;border-top:1.5px dashed var(--nv);"></span>Garantía prendada</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:var(--gn);border-radius:50%;vertical-align:middle;margin-right:4px;"></span>≥ 100%</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:var(--am);border-radius:50%;vertical-align:middle;margin-right:4px;"></span>80–99%</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:var(--rd);border-radius:50%;vertical-align:middle;margin-right:4px;"></span>< 80%</span>
+      </div>
+    </div>
+    
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px;">Alertas de Colateral</div>
+        <div class="alert-list">
+          ${col.alertsCol.map(a => `
+            <div class="alert-item ${a.type === 'danger' ? 'danger' : a.type === 'warn' ? 'warn' : 'ok'}">
+              <div class="alert-icon">${a.type === 'danger' ? '🔴' : a.type === 'warn' ? '🟡' : '🟢'}</div>
+              <div class="alert-text">
+                <div class="alert-title">${a.title}</div>
+                <div class="alert-desc">${a.desc}</div>
+                <div class="alert-date">${a.date}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px;">Resumen de Garantía para el Banco</div>
+        <div style="padding:14px;background:var(--g1);border-radius:var(--radius-sm);margin-bottom:12px;">
+          <div style="font-size:11px;color:var(--g6);line-height:1.6;">
+            ${coverage >= 100 
+              ? `La garantía prendaria de ${e.name} está <strong style="color:var(--gn-d);">plenamente cubierta</strong>. Las cabezas detectadas superan consistentemente el colateral registrado. No se requiere acción.`
+              : coverage >= 80
+              ? `La cobertura de garantía de ${e.name} se encuentra en <strong style="color:var(--am-d);">zona de atención (${coverage}%)</strong>. La variación puede responder a factores estacionales o de manejo. Se recomienda monitoreo reforzado y, si la tendencia persiste por 2 quincenas más, contacto con el productor.`
+              : `La cobertura de garantía de ${e.name} está <strong style="color:var(--rd);">por debajo del umbral mínimo (${coverage}%)</strong>. Se detecta una reducción significativa de cabezas que podría indicar ventas no autorizadas de hacienda prendada o mortandad por condiciones adversas. <strong>Se recomienda verificación presencial inmediata y evaluación de reestructuración del préstamo.</strong>`
+            }
+          </div>
+        </div>
+        <div style="padding:12px;background:linear-gradient(135deg,var(--nv-d),var(--nv));border-radius:var(--radius-sm);color:white;">
+          <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:rgba(255,255,255,.6);margin-bottom:4px;">Ventaja BoldOS</div>
+          <div style="font-size:11px;line-height:1.6;color:rgba(255,255,255,.85);">
+            Este informe se genera automáticamente cada 15 días mediante sensorización, sin enviar inspectores al campo. El costo de verificación de colateral se reduce de ~$50.000/visita a $0, con cobertura total y continua de la cartera.
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+// ============================================================
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loading').classList.add('hide');
+  }, 1200);
+  
+  renderProvTable();
+  renderEstList();
+  
+  setTimeout(() => {
+    initMap1();
+  }, 300);
+});
+</script>
+</body>
+</html>
